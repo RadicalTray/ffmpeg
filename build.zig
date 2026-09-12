@@ -66,7 +66,7 @@ pub fn build(b: *std.Build) void {
     lib.root_module.addConfigHeader(avconfig_h);
 
     const common_config = .{
-        .ARCH_AARCH64 = t.cpu.arch.isAARCH64(),
+        .ARCH_AARCH64 = t.cpu.arch.isAarch64(),
         .ARCH_ARM = t.cpu.arch.isArm(),
         .ARCH_IA64 = false,
         .ARCH_LOONGARCH = switch (t.cpu.arch) {
@@ -85,23 +85,23 @@ pub fn build(b: *std.Build) void {
             else => false,
         },
         .ARCH_PARISC = false,
-        .ARCH_PPC = t.cpu.arch.isPowerPC(),
-        .ARCH_PPC64 = t.cpu.arch.isPowerPC64(),
-        .ARCH_RISCV = t.cpu.arch.isRISCV(),
+        .ARCH_PPC = t.cpu.arch.isPowerpc(),
+        .ARCH_PPC64 = t.cpu.arch.isPowerpc64(),
+        .ARCH_RISCV = t.cpu.arch.isRiscv(),
         .ARCH_S390 = t.cpu.arch == .s390x,
-        .ARCH_SPARC = t.cpu.arch.isSPARC(),
+        .ARCH_SPARC = t.cpu.arch.isSparc(),
         .ARCH_SPARC64 = t.cpu.arch == .sparc64,
         .ARCH_TILEGX = false,
         .ARCH_TILEPRO = false,
         .ARCH_WASM = t.cpu.arch.isWasm(),
         .ARCH_X86 = t.cpu.arch.isX86(),
-        .ARCH_X86_32 = have_x86_feat(t, .@"32bit_mode"),
+        .ARCH_X86_32 = false,
         .ARCH_X86_64 = have_x86_feat(t, .@"64bit"),
 
-        .HAVE_ARMV5TE = have_arm_feat(t, .has_v5te),
-        .HAVE_ARMV6 = have_arm_feat(t, .has_v6),
-        .HAVE_ARMV6T2 = have_arm_feat(t, .has_v6t2),
-        .HAVE_ARMV8 = have_arm_feat(t, .has_v8) or have_aarch64_feat(t, .v8a),
+        .HAVE_ARMV5TE = have_arm_feat(t, .v5te),
+        .HAVE_ARMV6 = have_arm_feat(t, .v6),
+        .HAVE_ARMV6T2 = have_arm_feat(t, .v6t2),
+        .HAVE_ARMV8 = have_arm_feat(t, .v8),
         .HAVE_ARM_CRC = have_arm_feat(t, .crc) or have_aarch64_feat(t, .crc),
         .HAVE_DOTPROD = have_arm_feat(t, .dotprod) or have_aarch64_feat(t, .dotprod),
         .HAVE_I8MM = have_arm_feat(t, .i8mm) or have_aarch64_feat(t, .i8mm),
@@ -145,10 +145,7 @@ pub fn build(b: *std.Build) void {
         .HAVE_SSE42 = have_x86_feat(t, .sse4_2),
         .HAVE_SSSE3 = have_x86_feat(t, .ssse3),
         .HAVE_XOP = have_x86_feat(t, .xop),
-        .HAVE_I686 = have_x86_feat(t, .cmov) and
-            have_x86_feat(t, .cx8) and
-            have_x86_feat(t, .vzeroupper) and
-            have_x86_feat(t, .x87),
+        .HAVE_I686 = false,
         .HAVE_MIPSFPU = haveMipsHardFloat(t),
         .HAVE_MIPS32R2 = have_mips_feat(t, .mips32r2),
         .HAVE_MIPS32R5 = have_mips_feat(t, .mips32r5),
@@ -164,10 +161,10 @@ pub fn build(b: *std.Build) void {
         .HAVE_LSX = false,
         .HAVE_LASX = false,
 
-        .HAVE_ARMV5TE_EXTERNAL = have_arm_feat(t, .has_v5te),
-        .HAVE_ARMV6_EXTERNAL = have_arm_feat(t, .has_v6),
-        .HAVE_ARMV6T2_EXTERNAL = have_arm_feat(t, .has_v6t2),
-        .HAVE_ARMV8_EXTERNAL = have_arm_feat(t, .has_v8) or have_aarch64_feat(t, .v8a),
+        .HAVE_ARMV5TE_EXTERNAL = have_arm_feat(t, .v5te),
+        .HAVE_ARMV6_EXTERNAL = have_arm_feat(t, .v6),
+        .HAVE_ARMV6T2_EXTERNAL = have_arm_feat(t, .v6t2),
+        .HAVE_ARMV8_EXTERNAL = have_arm_feat(t, .v8),
         .HAVE_ARM_CRC_EXTERNAL = have_arm_feat(t, .crc) or have_aarch64_feat(t, .crc),
         .HAVE_DOTPROD_EXTERNAL = have_arm_feat(t, .dotprod) or have_aarch64_feat(t, .dotprod),
         .HAVE_I8MM_EXTERNAL = have_arm_feat(t, .i8mm) or have_aarch64_feat(t, .i8mm),
@@ -211,10 +208,7 @@ pub fn build(b: *std.Build) void {
         .HAVE_SSE42_EXTERNAL = have_x86_feat(t, .sse4_2),
         .HAVE_SSSE3_EXTERNAL = have_x86_feat(t, .ssse3),
         .HAVE_XOP_EXTERNAL = have_x86_feat(t, .xop),
-        .HAVE_I686_EXTERNAL = have_x86_feat(t, .cmov) and
-            have_x86_feat(t, .cx8) and
-            have_x86_feat(t, .vzeroupper) and
-            have_x86_feat(t, .x87),
+        .HAVE_I686_EXTERNAL = false,
         .HAVE_MIPSFPU_EXTERNAL = haveMipsHardFloat(t),
         .HAVE_MIPS32R2_EXTERNAL = have_mips_feat(t, .mips32r2),
         .HAVE_MIPS32R5_EXTERNAL = have_mips_feat(t, .mips32r5),
@@ -230,10 +224,10 @@ pub fn build(b: *std.Build) void {
         .HAVE_LSX_EXTERNAL = false,
         .HAVE_LASX_EXTERNAL = false,
 
-        .HAVE_ARMV5TE_INLINE = have_arm_feat(t, .has_v5te),
-        .HAVE_ARMV6_INLINE = have_arm_feat(t, .has_v6),
-        .HAVE_ARMV6T2_INLINE = have_arm_feat(t, .has_v6t2),
-        .HAVE_ARMV8_INLINE = have_arm_feat(t, .has_v8) or have_aarch64_feat(t, .v8a),
+        .HAVE_ARMV5TE_INLINE = have_arm_feat(t, .v5te),
+        .HAVE_ARMV6_INLINE = have_arm_feat(t, .v6),
+        .HAVE_ARMV6T2_INLINE = have_arm_feat(t, .v6t2),
+        .HAVE_ARMV8_INLINE = have_arm_feat(t, .v8),
         .HAVE_ARM_CRC_INLINE = have_arm_feat(t, .crc) or have_aarch64_feat(t, .crc),
         .HAVE_DOTPROD_INLINE = have_arm_feat(t, .dotprod) or have_aarch64_feat(t, .dotprod),
         .HAVE_I8MM_INLINE = have_arm_feat(t, .i8mm) or have_aarch64_feat(t, .i8mm),
@@ -277,10 +271,7 @@ pub fn build(b: *std.Build) void {
         .HAVE_SSE42_INLINE = have_x86_feat(t, .sse4_2),
         .HAVE_SSSE3_INLINE = have_x86_feat(t, .ssse3),
         .HAVE_XOP_INLINE = have_x86_feat(t, .xop),
-        .HAVE_I686_INLINE = have_x86_feat(t, .cmov) and
-            have_x86_feat(t, .cx8) and
-            have_x86_feat(t, .vzeroupper) and
-            have_x86_feat(t, .x87),
+        .HAVE_I686_INLINE = false,
         .HAVE_MIPSFPU_INLINE = haveMipsHardFloat(t),
         .HAVE_MIPS32R2_INLINE = have_mips_feat(t, .mips32r2),
         .HAVE_MIPS32R5_INLINE = have_mips_feat(t, .mips32r5),
@@ -3516,7 +3507,7 @@ fn categorizeSources(ally: std.mem.Allocator, target: std.Target, tls: Tls) Cate
         if (std.mem.startsWith(u8, sub_path, "tls_")) {
             if (!std.mem.startsWith(u8, sub_path["tls_".len..], @tagName(tls))) continue;
         } else if (std.mem.startsWith(u8, sub_path, "aarch64/")) {
-            if (!target.cpu.arch.isAARCH64()) continue;
+            if (!target.cpu.arch.isAarch64()) continue;
         } else if (std.mem.startsWith(u8, sub_path, "alpha/")) {
             continue;
         } else if (std.mem.startsWith(u8, sub_path, "arm/")) {
@@ -3544,7 +3535,7 @@ fn categorizeSources(ally: std.mem.Allocator, target: std.Target, tls: Tls) Cate
         } else if (std.mem.startsWith(u8, sub_path, "metal/")) {
             continue;
         } else if (std.mem.startsWith(u8, sub_path, "mips/")) {
-            if (!target.cpu.arch.isMIPS()) continue;
+            if (!target.cpu.arch.isMips()) continue;
         } else if (std.mem.startsWith(u8, sub_path, "neon/")) {
             switch (target.cpu.arch) {
                 .arm, .armeb => {
@@ -3560,13 +3551,13 @@ fn categorizeSources(ally: std.mem.Allocator, target: std.Target, tls: Tls) Cate
         } else if (std.mem.startsWith(u8, sub_path, "opencl/")) {
             continue;
         } else if (std.mem.startsWith(u8, sub_path, "ppc/")) {
-            if (!target.cpu.arch.isPowerPC()) continue;
+            if (!target.cpu.arch.isPowerpc()) continue;
         } else if (std.mem.startsWith(u8, sub_path, "riscv/")) {
-            if (!target.cpu.arch.isRISCV()) continue;
+            if (!target.cpu.arch.isRiscv()) continue;
         } else if (std.mem.startsWith(u8, sub_path, "sh4/")) {
             continue;
         } else if (std.mem.startsWith(u8, sub_path, "sparc/")) {
-            if (!target.cpu.arch.isSPARC()) continue;
+            if (!target.cpu.arch.isSparc()) continue;
         } else if (std.mem.startsWith(u8, sub_path, "x86/")) {
             if (!target.cpu.arch.isX86()) continue;
             // These are handled separately because they are passed through nasm.
@@ -3832,7 +3823,7 @@ fn have_mips_feat(t: std.Target, feat: std.Target.mips.Feature) bool {
 }
 
 fn haveMipsHardFloat(t: std.Target) bool {
-    return t.cpu.arch.isMIPS() and t.abi.float() == .hard;
+    return t.cpu.arch.isMips() and t.abi.float() == .hard64;
 }
 
 fn basenameNewExtension(b: *std.Build, path: []const u8, new_extension: []const u8) []const u8 {

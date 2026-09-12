@@ -24,6 +24,8 @@ pub extern fn av_find_best_stream(
 pub extern fn av_read_frame(s: *FormatContext, pkt: *Packet) c_int;
 /// Prefer `FormatContext.seek_frame`.
 pub extern fn av_seek_frame(s: *FormatContext, stream_index: c_int, timestamp: i64, flags: SEEK_FLAG) c_int;
+
+pub extern fn avformat_seek_file(s: *FormatContext, stream_index: c_int, min_ts: i64, ts: i64, max_ts: i64, flags: c_int) c_int;
 /// Prefer `FormatContext.flush`.
 pub extern fn avformat_flush(s: *FormatContext) c_int;
 /// Prefer `FormatContext.dump`
@@ -133,6 +135,8 @@ pub extern fn av_packet_ref(dst: *Packet, src: *const Packet) c_int;
 /// Prefer `Packet.unref`.
 pub extern fn av_packet_unref(pkt: *Packet) void;
 
+pub extern fn av_packet_move_ref(dst: *Packet, src: *Packet) void;
+
 /// Prefer `Frame.alloc`.
 pub extern fn av_frame_alloc() ?*Frame;
 /// Prefer `Frame.free`.
@@ -141,6 +145,8 @@ pub extern fn av_frame_free(frame: *?*Frame) void;
 pub extern fn av_frame_ref(dst: *Frame, src: *const Frame) c_int;
 /// Prefer `Frame.unref`.
 pub extern fn av_frame_unref(frame: *Frame) void;
+
+pub extern fn av_frame_copy_props(dst: *Frame, src: *const Frame) c_int;
 
 /// Prefer `FilterGraph.alloc`.
 pub extern fn avfilter_graph_alloc() ?*FilterGraph;
@@ -265,7 +271,7 @@ pub const freep = av_freep;
 /// either pts or dts.
 pub const NOPTS_VALUE: i64 = @bitCast(@as(u64, 0x8000000000000000));
 
-pub const OPT_SEARCH = packed struct(c_int) {
+pub const OPT_SEARCH = bitpack struct(c_int) {
     CHILDREN: bool = false,
     FAKE_OBJ: bool = false,
     _: u30 = 0,
@@ -989,6 +995,39 @@ pub const FormatContext = extern struct {
         _ = try wrap(av_seek_frame(s, stream_index, timestamp, flags));
     }
 
+    // Seek to timestamp ts.
+    // Seeking will be done so that the point from which all active streams
+    // can be presented successfully will be closest to ts and within min/max_ts.
+    // Active streams are all streams that have AVStream.discard < AVDISCARD_ALL.
+    //
+    // If flags contain AVSEEK_FLAG_BYTE, then all timestamps are in bytes and
+    // are the file position (this may not be supported by all demuxers).
+    // If flags contain AVSEEK_FLAG_FRAME, then all timestamps are in frames
+    // in the stream with stream_index (this may not be supported by all demuxers).
+    // Otherwise all timestamps are in units of the stream selected by stream_index
+    // or if stream_index is -1, in AV_TIME_BASE units.
+    // If flags contain AVSEEK_FLAG_ANY, then non-keyframes are treated as
+    // keyframes (this may not be supported by all demuxers).
+    // If flags contain AVSEEK_FLAG_BACKWARD, it is ignored.
+    //
+    // @note This is part of the new seek API which is still under construction.
+    pub fn seek_file(
+        /// media file handle
+        s: *FormatContext,
+        /// index of the stream which is used as time base reference
+        stream_index: c_int,
+        /// smallest acceptable timestamp
+        min_ts: i64,
+        /// target timestamp
+        ts: i64,
+        /// largest acceptable timestamp
+        max_ts: i64,
+        /// flags
+        flags: c_int,
+    ) Error!void {
+        _ = try wrap(avformat_seek_file(s, stream_index, min_ts, ts, max_ts, flags));
+    }
+
     /// Discard all internally buffered data. This can be useful when dealing with
     /// discontinuities in the byte stream. Generally works only with formats that
     /// can resync. This includes headerless formats like MPEG-TS/TS but should also
@@ -1309,7 +1348,7 @@ pub const Dictionary = opaque {
     };
 
     /// Flags that influence behavior of the matching of keys or insertion to the dictionary.
-    pub const Flags = packed struct(c_int) {
+    pub const Flags = bitpack struct(c_int) {
         /// Only get an entry with exact-case key match. Only relevant in get().
         MATCH_CASE: bool = false,
         /// Return first entry in a dictionary whose first part corresponds to
@@ -1409,6 +1448,10 @@ pub const Packet = extern struct {
 
     pub fn ref(dst: *Packet, src: *const Packet) !void {
         _ = try wrap(av_packet_ref(dst, src));
+    }
+
+    pub fn move_ref(dst: *Packet, src: *Packet) void {
+        av_packet_move_ref(dst, src);
     }
 
     /// Wipe the packet.
@@ -2192,7 +2235,7 @@ pub const Channel = enum(c_int) {
     AMBISONIC_END = 2047,
 };
 
-pub const SEEK = packed struct(c_int) {
+pub const SEEK = bitpack struct(c_int) {
     mode: Mode,
     padding1: u14 = 0,
     SIZE: bool,
@@ -3246,6 +3289,13 @@ pub const Frame = extern struct {
         };
     }
 
+    pub fn copy_props(dst: *Frame, src: *const Frame) !void {
+        _ = wrap(av_frame_copy_props(dst, src)) catch |err| switch (err) {
+            error.OutOfMemory => return error.OutOfMemory,
+            else => unreachable, // av_frame_ref() uses this fn, (only OOM is possible, _probably_)
+        };
+    }
+
     /// Unreference all the buffers referenced by frame and reset the frame fields.
     pub const unref = av_frame_unref;
 };
@@ -3577,7 +3627,7 @@ pub const FilterContext = extern struct {
     pub const buffersink_set_frame_size = av_buffersink_set_frame_size;
 };
 
-pub const BUFFERSINK_FLAG = packed struct(c_uint) {
+pub const BUFFERSINK_FLAG = bitpack struct(c_uint) {
     /// Tell `FilterContext.buffersink_get_frame_flags` to read video/samples
     /// buffer reference, but not remove it from the buffer. This is useful if you
     /// need only to read a video/samples buffer, without to fetch it.
@@ -3799,7 +3849,7 @@ pub const TXType = enum(c_uint) {
     }
 };
 
-pub const TXFlags = packed struct(u64) {
+pub const TXFlags = bitpack struct(u64) {
     INPLACE: bool = false,
     UNALIGNED: bool = false,
     FULL_IMDCT: bool = false,
@@ -3882,7 +3932,7 @@ pub const IAMFAudioElement = opaque {};
 pub const IAMFMixPresentation = opaque {};
 
 pub const sws = struct {
-    pub const Flags = packed struct(c_int) {
+    pub const Flags = bitpack struct(c_int) {
         FAST_BILINEAR: bool = false,
         BILINEAR: bool = false,
         BICUBIC: bool = false,
